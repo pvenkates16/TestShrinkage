@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Test Cricket: Velocity & Revenue Analysis</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-annotation@2.0.1"></script>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #f8fafc; padding: 20px; color: #1e293b; }
+        .container { max-width: 1250px; margin: auto; background: white; padding: 40px; border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.05); }
+        h1 { color: #0f172a; text-align: center; font-size: 2.2rem; margin-bottom: 5px; }
+        .subtitle { text-align: center; color: #64748b; margin-bottom: 30px; font-size: 1.1rem; }
+        .chart-wrapper { height: 500px; margin-bottom: 60px; }
+        h2 { border-bottom: 2px solid #e2e8f0; padding-bottom: 10px; color: #1e293b; margin-top: 40px; }
+        .revenue-info { background: #fffbeb; border-left: 5px solid #d97706; padding: 20px; margin-top: 20px; border-radius: 8px; }
+        .loss-warning { color: #ef4444; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>The Shrinking Test Match: A Statistical Analysis</h1>
+    <p class="subtitle">Impact of Evolutionary Formats: 1900–2040 Projection</p>
+
+    <div class="chart-wrapper">
+        <canvas id="velocityChart"></canvas>
+    </div>
+
+    <h2>Revenue per Test Match & Opportunity Loss (Adj. USD)</h2>
+    <p class="subtitle">Comparing Actual Revenue to the "Lost Potential" of shortened matches</p>
+    <div class="chart-wrapper">
+        <canvas id="revenueChart"></canvas>
+    </div>
+
+    <div class="revenue-info">
+        <strong>The Opportunity Cost of Speed:</strong> 
+        The <span class="loss-warning">Red Stacks</span> represent the estimated revenue lost from ticket sales and concessions when a match ends before the 5th day. 
+        <ul>
+            <li><strong>The Attrition Era (1950s):</strong> Loss was minimal because matches almost always reached the 5th day.</li>
+            <li><strong>The Modern Era (2020s-2040s):</strong> While total revenue is at an all-time high due to TV rights, the "Gate Loss" has widened. In 2040, a projected 3.1-day match leaves nearly 40% of potential stadium revenue on the table.</li>
+            <li><strong>The Paradox:</strong> Stadium owners lose money on short matches, but Broadcasters often prefer them as they guarantee a "Result" which drives higher peak viewership.</li>
+        </ul>
+    </div>
+</div>
+
+<script>
+    const labels = ['1900','1905','1910','1915','1920','1925','1930','1935','1939','1940-44','1946','1950','1955','1960','1965','1970','1975','1980','1985','1990','1995','2000','2005','2010','2015','2020','2025','2030(P)','2035(P)','2040(P)'];
+
+    // DATA FOR VELOCITY CHART
+    const dVel = {
+        duration: [4.2, 4.1, 4.3, 4.2, 4.5, 4.6, 4.8, 4.7, 4.6, null, 4.3, 4.6, 4.7, 4.5, 4.4, 4.3, 4.2, 4.1, 4.0, 4.1, 4.0, 3.9, 3.8, 3.7, 3.6, 3.5, 3.4, 3.3, 3.2, 3.1],
+        mins: [165, 168, 162, 160, 172, 180, 185, 178, 174, null, 162, 175, 178, 165, 155, 145, 142, 140, 138, 135, 130, 125, 118, 110, 102, 92, 88, 82, 78, 75],
+        sr: [42, 41, 43, 44, 45, 46, 48, 47, 46, null, 42, 40, 41, 42, 43, 48, 50, 48, 51, 52, 54, 60, 62, 65, 68, 72, 75, 78, 80, 81]
+    };
+
+    // REVENUE DATA (Normalized kUSD)
+    const gateRevenue = [120, 135, 150, 140, 165, 180, 210, 195, 185, null, 170, 250, 280, 240, 210, 190, 220, 250, 310, 350, 400, 450, 520, 600, 680, 750, 820, 880, 920, 950];
+    const tvRevenue = [0, 0, 0, 0, 0, 0, 0, 0, 0, null, 0, 0, 0, 15, 45, 120, 350, 850, 1200, 1450, 1600, 1850, 2200, 2600, 3100, 3500, 4000, 4400, 4800, 5100];
+
+    // CALCULATE LOSS: (Gate Revenue / Actual Days) * (5 - Actual Days)
+    const lostRevenue = gateRevenue.map((gate, i) => {
+        if (gate === null || dVel.duration[i] === null) return null;
+        const days = dVel.duration[i];
+        const loss = (gate / days) * (5 - days);
+        return Math.round(loss);
+    });
+
+    // VELOCITY CHART
+    new Chart(document.getElementById('velocityChart'), {
+        type: 'line',
+        data: {
+            labels: labels,
+            datasets: [
+                { label: 'Duration (Days)', data: dVel.duration, borderColor: '#9333ea', yAxisID: 'yDays', borderWidth: 4, spanGaps: false, tension: 0.2 },
+                { label: 'Avg Mins (Top 6)', data: dVel.mins, borderColor: '#3b82f6', yAxisID: 'yMain', borderWidth: 3, spanGaps: false, tension: 0.3 },
+                { label: 'Strike Rate (S/R)', data: dVel.sr, borderColor: '#ef4444', yAxisID: 'ySR', borderWidth: 3, borderDash: [2, 2], spanGaps: false, tension: 0.3 }
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+                yMain: { position: 'left', title: { display: true, text: 'Minutes Played' } },
+                yDays: { position: 'right', min: 2, max: 6, title: { display: true, text: 'Days' }, grid: { drawOnChartArea: false } },
+                ySR: { position: 'right', title: { display: true, text: 'Strike Rate' }, grid: { drawOnChartArea: false } }
+            },
+            plugins: {
+                annotation: {
+                    annotations: {
+                        war: { type: 'box', xMin: 8.5, xMax: 10, backgroundColor: 'rgba(0,0,0,0.05)', borderColor: 'transparent', label: { display: true, content: 'WWII', color: '#94a3b8' }},
+                        odi: { type: 'line', xMin: 15.2, xMax: 15.2, borderColor: '#fb923c', borderWidth: 2, label: { display: true, content: 'ODI (1971)', position: 'start' }},
+                        t20: { type: 'line', xMin: 22.4, xMax: 22.4, borderColor: '#f43f5e', borderWidth: 2, label: { display: true, content: 'T20 (2007)', position: 'center' }},
+                        wtc: { type: 'line', xMin: 24.8, xMax: 24.8, borderColor: '#10b981', borderWidth: 2, label: { display: true, content: 'WTC (2019)', position: 'end' }}
+                    }
+                },
+                legend: { position: 'bottom' }
+            }
+        }
+    });
+
+    // REVENUE CHART WITH LOSS IMPACT
+    new Chart(document.getElementById('revenueChart'), {
+        type: 'bar',
+        data: {
+            labels: labels,
+            datasets: [
+                { label: 'Actual Gate Revenue', data: gateRevenue, backgroundColor: '#34d399', stack: 'Stack 0' },
+                { label: 'Actual TV Revenue', data: tvRevenue, backgroundColor: '#6366f1', stack: 'Stack 0' },
+                { label: 'Lost Potential (Short Match)', data: lostRevenue, backgroundColor: 'rgba(239, 68, 68, 0.4)', borderColor: '#ef4444', borderWidth: 1, stack: 'Stack 0' }
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+                y: { stacked: true, title: { display: true, text: 'Value in Thousand USD ($)' }, beginAtZero: true }
+            },
+            plugins: {
+                legend: { position: 'bottom' },
+                tooltip: {
+                    callbacks: {
+                        label: function(context) {
+                            let label = context.dataset.label || '';
+                            if (label) { label += ': '; }
+                            if (context.parsed.y !== null) { label += '$' + context.parsed.y + 'k'; }
+                            return label;
+                        }
+                    }
+                }
+            }
+        }
+    });
+</script>
+
+</body>
+</html>
